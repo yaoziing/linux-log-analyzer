@@ -38,7 +38,7 @@ Nginx / MySQL / systemd 日志
 collect.py              日志采集与结构化归档
 mcp_server.py           MCP Server（streamable-http，127.0.0.1:8000/mcp）
 fault_inject.sh         故障演练脚本（nginx502 / diskfull / cleanup / status）
-docs/                   知识库 runbook（6 篇）
+docs/                   知识库文档（6 篇 runbook + cherry-studio-setup.md 接入排障指南）
 deploy/                 rsyslog / cron / systemd 配置
 audit/audit.jsonl       工具调用审计
 state/offsets.json      采集 offset 状态
@@ -76,7 +76,7 @@ state/offsets.json      采集 offset 状态
 | 8088 端口 502 | nginx-502.md（0.700） | 7 次 | 11.5s | 定位 upstream 127.0.0.1:9999 Connection refused |
 | 分区 100% | disk-full.md（0.699） | 3 次 | 4.3s | 定位 `/mnt/fault-disk`（/dev/loop0）100% |
 
-- 归档事件：11 条（nginx error 7、mysql warning 2、sshd 1、rsyslog 1）
+- 归档事件：11 条（nginx error 7、mysql warning 2、sshd 1、rsyslog 1）；17:04 复测后累计 16 条，`search_archive` 把 12 条 `connect() failed` 聚合为 1 类，`disk_usage` 返回 `/dev/loop0 100% /mnt/fault-disk`
 - 审计记录：10 条工具调用
 - 报告：`reports/demo_report.md`、`reports/demo_report.json`
 - 验证脚本：`scripts/agent_demo.py`（Ollama + bge-m3 + MCP 端到端）
@@ -94,6 +94,16 @@ state/offsets.json      采集 offset 状态
 4. 知识库 → 新建 → 嵌入模型选 `bge-m3` → 上传 `log-analyzer/docs/` 下 6 个 md 文件
 5. 助手 → 新建：模型 `qwen3.5:2b`，开启 MCP `log-analyzer`，关联知识库，系统提示词粘贴 `log-analyzer/system_prompt.txt`
 6. 提问：`8088 端口访问全部返回 502，请排查根因并给出处理步骤`
+
+> 排障要点（小模型常见问题）：关闭“深度思考”；设置 → 内置工具 中关闭浏览器/代码执行/网页搜索；助手设置里确认 `log-analyzer` 已勾选且 `mcpMode=auto`；只凭知识库作答或幻觉工具名时，换用硅基流动 `Qwen/Qwen2.5-7B-Instruct` 或使用强化版提示词。完整说明见 [docs/cherry-studio-setup.md](docs/cherry-studio-setup.md)。
+
+## 自检
+
+```bash
+cd scripts && python healthcheck.py
+```
+
+检查 Ollama、`qwen3.5:2b`、`bge-m3`、向量维度、隧道、MCP 7 个工具、工具实际调用、runbook 数量与验证报告，全部通过输出 `11/11 checks passed`。
 
 ## 故障演练
 

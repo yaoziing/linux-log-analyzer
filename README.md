@@ -26,17 +26,18 @@ log-analyzer/            部署到 Linux 虚拟机的项目本体
   collect.py             日志采集与 JSONL 归档（inode+offset 增量、指纹聚合）
   mcp_server.py          MCP Server（mcp 2.x，streamable-http，7 个只读工具）
   fault_inject.sh        故障演练脚本（nginx502 / diskfull / cleanup）
-  docs/                  知识库 runbook（6 篇）
+  docs/                  知识库文档（6 篇排障手册 + Cherry Studio 接入排障指南）
   deploy/                rsyslog / cron / systemd 配置
   system_prompt.txt      Cherry Studio 助手系统提示词
   README.md              部署与验证详细说明
 scripts/                 本机验证与运维辅助脚本
   agent_demo.py          端到端验证：Ollama + bge-m3 + MCP
+  healthcheck.py         一键自检：模型、向量、隧道、MCP 工具、文档、报告
   mcp_client.py          轻量 MCP HTTP 客户端（无第三方依赖）
   tunnel.py              SSH 端口转发（127.0.0.1:18000 → VM:8000）
   upload.py              项目文件上传（SFTP）
   vm_ssh.py              远程命令执行
-reports/                 端到端验证报告（JSON + Markdown）
+reports/                 验证报告与 Cherry Studio 联调记录
 start_tunnel.bat         Windows 一键建立 SSH 隧道
 ```
 
@@ -49,6 +50,15 @@ start_tunnel.bat         Windows 一键建立 SSH 隧道
 
 完整报告见 [reports/demo_report.md](reports/demo_report.md)。
 
+补充复测（17:04 重新注入故障）：归档累计 16 条事件，`search_archive` 将 12 条 `connect() failed` 聚合为 1 类；`disk_usage` 准确返回 `/dev/loop0 107M 105M 0 100% /mnt/fault-disk`。
+
+### Cherry Studio 联调结论
+
+- MCP 添加成功（streamableHttp，详情页“已连接”、工具 7 个），知识库 `log-analyzer-runbooks` 就绪
+- 助手绑定 MCP + 自动模式 + 关联知识库后，`qwen3.5:2b` 仍倾向只调用知识库工具 `kb_list` / `kb_read`，审计日志无 `tools/call` 到达；开启深度思考时会幻觉不存在的工具名
+- 处理建议：关闭“深度思考”、使用强化版提示词强制先调用 `tail_error` / `search_archive`，或切换硅基流动 `Qwen/Qwen2.5-7B-Instruct`
+- 详细过程与验收标准见 [reports/cherry-studio-run-2026-12-19.md](reports/cherry-studio-run-2026-12-19.md)，配置与排障见 [log-analyzer/docs/cherry-studio-setup.md](log-analyzer/docs/cherry-studio-setup.md)
+
 ## 快速开始
 
 1. Linux 虚拟机（Rocky 9 / Ubuntu 22.04，2C/4G 以上）：安装 `python3.11`、`nginx`、`mysql-server`、`rsyslog`
@@ -57,6 +67,7 @@ start_tunnel.bat         Windows 一键建立 SSH 隧道
 4. Windows 宿主机：Ollama 拉取 `qwen3.5:2b` 与 `bge-m3`，运行 `start_tunnel.bat` 建立隧道
 5. Cherry Studio：添加 MCP（`http://127.0.0.1:18000/mcp`）、用 `log-analyzer/docs/` 建知识库、助手粘贴 `system_prompt.txt`
 6. 故障演练：`fault_inject.sh nginx502` / `diskfull`，然后向助手提问
+7. 一键自检：`cd scripts && python healthcheck.py`（应输出 11/11 passed）
 
 详细步骤与部署细节见 [log-analyzer/README.md](log-analyzer/README.md)。
 
