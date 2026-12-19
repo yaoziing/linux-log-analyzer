@@ -1,0 +1,2 @@
+SHELL=/bin/bash
+*/5 * * * * root /opt/log-analyzer/.venv/bin/python /opt/log-analyzer/collect.py >> /opt/log-analyzer/logs/collect.log 2>&1

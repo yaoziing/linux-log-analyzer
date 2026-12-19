@@ -1,0 +1,14 @@
+[Unit]
+Description=Log Analyzer MCP Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/log-analyzer
+ExecStart=/opt/log-analyzer/.venv/bin/python /opt/log-analyzer/mcp_server.py
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

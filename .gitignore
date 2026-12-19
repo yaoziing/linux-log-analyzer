@@ -1,0 +1,9 @@
+.workbuddy/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.env
+*.log
+.DS_Store
+Thumbs.db
